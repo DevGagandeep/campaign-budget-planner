@@ -34,3 +34,7 @@ Visible completed-test arms, conservative assignment/scope interpretation, reque
 - Expand causal-validity and contamination checks for completed A/B comparisons, test-quote alternatives and missing timing, visual/audio creative inspection, and requested calculations.
 - Add mutation checks for all required evaluator failure modes and review every `needs_review` result.
 - Re-run the full audit after each correction. A passing deterministic check only means the output is internally consistent with the implemented rules.
+
+## UI preview
+
+Open `ui/index.html` from the repository root for the static dashboard. It starts with fictional demo rows and can import a planner `output.csv`. Its approval actions are local UI feedback and do not write budgets.
