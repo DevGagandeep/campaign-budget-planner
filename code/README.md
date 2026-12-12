@@ -38,3 +38,7 @@ Visible completed-test arms, conservative assignment/scope interpretation, reque
 ## UI preview
 
 Open `ui/index.html` from the repository root for the static dashboard. It starts with fictional demo rows and can import a planner `output.csv`. Its approval actions are local UI feedback and do not write budgets.
+
+## Run the connected UI
+
+With the authorized challenge dataset in the repository `dataset/` folder, run `python code/main.py` to generate `output.csv`, then start `python code/server.py` and open <http://127.0.0.1:8000/ui/>. The UI reads the latest output from the local `/api/plans` endpoint.
