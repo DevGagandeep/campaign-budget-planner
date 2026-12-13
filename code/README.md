@@ -16,7 +16,19 @@ python code/evaluation/main.py --output output.csv
 python -m pytest code/tests -q
 ```
 
-The standard library is sufficient. `--fresh` and `--offline` are accepted for command compatibility; since no LLM is configured, both use the same local code path. Scored runs write `output.csv` at the repository root and traces under `code/traces/`. Sample runs write `sample_output.generated.csv` to avoid replacing the reference plans.
+The standard library is sufficient. `--fresh` and `--offline` keep deterministic local processing. Scored runs write `output.csv` at the repository root and traces under `code/traces/`. Sample runs write `sample_output.generated.csv` to avoid replacing the reference plans.
+
+## Optional AI assistance
+
+The deterministic planner remains the sole source of allocations, arithmetic, and constraint checks. Optional AI request interpretation and campaign analysis/review run as advisory steps. AI output cannot change `output.csv`.
+
+1. Copy `.env.example` to `.env` and set `AI_PROVIDER`, `AI_MODEL`, and `AI_API_KEY`. `AI_BASE_URL` selects the API-compatible endpoint. Supported modes are `openai`, `openai_compatible`, and `ollama`; the latter uses a local OpenAI-compatible Ollama endpoint and needs no key. Provider responses use JSON-schema mode, are validated locally, and retry transient HTTP/network failures.
+2. Run `python code/main.py --ai-review` after deterministic plans are generated. It writes per-case analysis and review records to `code/output/ai_reviews.jsonl`; unavailable AI calls are recorded and do not alter the plan CSV. This makes two model calls per case and can incur provider charges. Use `--sample` to limit the run while evaluating integration.
+3. Start `python code/server.py` and open <http://127.0.0.1:8000/ui/>. The dashboard can interpret a natural-language request, display stored AI reviews, and persist approve/reject decisions in `code/output/approvals.jsonl`. Interpretation accepts only supported objective codes, checks campaign/event/guardrail identifiers against the campaign's existing request rows, and marks unsupported references for clarification. AI text is not converted into a plan automatically; clarify the request, then use the existing structured planner workflow.
+
+The supplied challenge dataset is intentionally excluded from the public repository. Without an authorized `dataset/marketing_requests.csv`, the interpreter cannot verify campaign, success-event, or guardrail references and will keep the request marked as needing attention.
+
+The AI review file may include every request in `dataset/marketing_requests.csv`, including flagged cases. Summarize coverage and agreement with `python code/evaluation/ai_metrics.py`. The dataset has no gold labels for interpretation accuracy or qualitative AI review quality; those require human judgments. No API credentials were supplied, so no live provider call is claimed.
 
 ## Decision logic
 
@@ -26,7 +38,7 @@ Visible completed-test arms, conservative assignment/scope interpretation, reque
 
 ## Evaluator and reproducibility
 
-`evaluation/checks.py` queries the SQLite sources independently of the planner to recompute pooled metrics, verify citations and check budget, scope and ad limits. `evaluation/main.py` writes one verdict per scored case to `evaluation/evaluation.md`. The current audit checks consistency with the data; it does not prove optimality and it does not judge free-text claims with a model. The usage report covers the exact full run that generated `output.csv`: zero model calls, zero tokens and $0 estimated API cost. Identical inputs and code produce identical plans.
+`evaluation/checks.py` queries the SQLite sources independently of the planner to recompute pooled metrics, verify citations and check budget, scope and ad limits. `evaluation/main.py` writes one verdict per scored case to `evaluation/evaluation.md`. The current audit checks consistency with the data; it does not prove optimality. AI review runs are separate from scored CSV output and should be reported separately from the deterministic usage report.
 
 ## Limitations to resolve before submission
 
@@ -35,10 +47,3 @@ Visible completed-test arms, conservative assignment/scope interpretation, reque
 - Add mutation checks for all required evaluator failure modes and review every `needs_review` result.
 - Re-run the full audit after each correction. A passing deterministic check only means the output is internally consistent with the implemented rules.
 
-## UI preview
-
-Open `ui/index.html` from the repository root for the static dashboard. It starts with fictional demo rows and can import a planner `output.csv`. Its approval actions are local UI feedback and do not write budgets.
-
-## Run the connected UI
-
-With the authorized challenge dataset in the repository `dataset/` folder, run `python code/main.py` to generate `output.csv`, then start `python code/server.py` and open <http://127.0.0.1:8000/ui/>. The UI reads the latest output from the local `/api/plans` endpoint.

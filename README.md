@@ -11,7 +11,7 @@ A deterministic Python agent that turns campaign requests and historical perform
 - Writes one plan per request to a CSV, with citations to the source records.
 - Includes an independent consistency evaluator and focused regression tests.
 
-The implementation is deterministic and does not call an LLM or require an API key. In its original challenge run, the evaluator marked 430 of 500 plans as consistent with implemented checks and flagged 70 for further review, mainly for creative, comparison, and related free-text analysis. Passing those checks does not establish optimality.
+Plan generation and budget allocation are deterministic and do not call an LLM. The optional natural-language interpreter uses a configured OpenAI-compatible API and never creates allocations. In its original challenge run, the evaluator marked 430 of 500 plans as consistent with implemented checks and flagged 70 for further review, mainly for creative, comparison, and related free-text analysis. Passing those checks does not establish optimality.
 
 ## Run
 
@@ -30,16 +30,19 @@ The full run writes `output.csv` at the root and scored traces under `code/trace
 
 ## UI demo
 
-The interface was designed in Google Stitch and implemented in `ui/`. To connect it to the planner, first generate `output.csv`, then start the local web app:
+The interface was designed in Google Stitch and implemented in `ui/`. It includes a natural-language request interpreter that presents extracted details and missing or unsupported fields as a readable summary. Interpretation is advisory and does not create or change a budget plan.
+
+To run the connected planner, place authorized challenge inputs in `dataset/`, then run:
 
 ```powershell
 python code/main.py
 python code/server.py
 ```
 
-Open <http://127.0.0.1:8000/ui/>. The dashboard fetches the latest CSV through the local `/api/plans` endpoint. If you open the page directly as a file or the output is missing, it stays in fictional demo mode; you can also import a CSV manually.
+Open <http://127.0.0.1:8000/ui/>. For the AI interpreter, copy `.env.example` to `.env` and set `AI_MODEL` and `AI_API_KEY`; Ollama can be used locally without an API key. Never commit `.env`. The supplied challenge dataset is not in this public repository, so campaign/event/guardrail references cannot be verified until authorized data is added.
 
-Approval controls are demo interactions only; they do not change campaign budgets. Review badges in the UI are inferred from fields in the output CSV. Use the evaluator report for the full audit. The server binds to loopback by default and serves only the UI and planner API.
+Approval controls record review decisions locally and do not change campaign budgets. The server binds to loopback by default.
+
 
 ## Project structure
 
